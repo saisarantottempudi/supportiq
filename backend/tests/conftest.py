@@ -1,7 +1,10 @@
+import uuid
+
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.core.database import Base, get_db
 from app.core.security import create_access_token, hash_password
@@ -10,7 +13,9 @@ from app.models.user import User, UserRole
 
 TEST_DB_URL = "postgresql+asyncpg://supportiq:supportiq_dev@localhost:5432/supportiq_test"
 
-test_engine = create_async_engine(TEST_DB_URL, echo=False)
+# NullPool: no connection reuse across event loops — each request gets a fresh
+# OS-level connection, which prevents "attached to a different loop" errors.
+test_engine = create_async_engine(TEST_DB_URL, poolclass=NullPool)
 TestSession = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
 
 
@@ -24,7 +29,6 @@ async def setup_test_db():
 
 
 async def _override_get_db():
-    """Each request gets its own session — prevents asyncpg concurrent-op errors."""
     async with TestSession() as session:
         try:
             yield session
@@ -44,9 +48,11 @@ async def client():
 
 @pytest_asyncio.fixture
 async def agent_user():
+    # Unique email per test avoids UniqueViolation when tests share the same DB.
+    unique_email = f"agent_{uuid.uuid4().hex[:8]}@example.com"
     async with TestSession() as session:
         user = User(
-            email="test_agent@example.com",
+            email=unique_email,
             full_name="Test Agent",
             hashed_password=hash_password("TestPass@1"),
             role=UserRole.agent,
@@ -57,6 +63,6 @@ async def agent_user():
         return user
 
 
-@pytest_asyncio.fixture
+@pytest.fixture
 def agent_token(agent_user):
     return create_access_token(str(agent_user.id))
