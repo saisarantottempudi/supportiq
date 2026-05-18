@@ -15,7 +15,9 @@ export function TicketRow({ ticket }: { ticket: Ticket }) {
       <td className="px-4 py-3">
         <div className="flex items-start gap-2">
           {ticket.ai_processed && (
-            <Bot className="h-3.5 w-3.5 text-blue-500 mt-0.5 shrink-0" title="AI processed" />
+            <span title="AI processed">
+              <Bot className="h-3.5 w-3.5 text-blue-500 mt-0.5 shrink-0" aria-label="AI processed" />
+            </span>
           )}
           <div>
             <p className="text-sm font-medium text-foreground line-clamp-1">{ticket.subject}</p>

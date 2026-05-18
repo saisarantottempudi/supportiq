@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Ticket, AlertCircle, CheckCircle2, Clock, Bot } from 'lucide-react'
+import { Ticket, AlertCircle, CheckCircle2, Clock } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { api } from '@/lib/api'
 import { useTickets } from '@/hooks/useTickets'
