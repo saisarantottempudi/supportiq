@@ -1,4 +1,3 @@
-import asyncio
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -24,35 +23,38 @@ async def setup_test_db():
         await conn.run_sync(Base.metadata.drop_all)
 
 
-@pytest_asyncio.fixture
-async def db():
+async def _override_get_db():
+    """Each request gets its own session — prevents asyncpg concurrent-op errors."""
     async with TestSession() as session:
-        yield session
-        await session.rollback()
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
 
 
 @pytest_asyncio.fixture
-async def client(db):
-    async def override_get_db():
-        yield db
-
-    app.dependency_overrides[get_db] = override_get_db
+async def client():
+    app.dependency_overrides[get_db] = _override_get_db
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
     app.dependency_overrides.clear()
 
 
 @pytest_asyncio.fixture
-async def agent_user(db):
-    user = User(
-        email="test_agent@example.com",
-        full_name="Test Agent",
-        hashed_password=hash_password("TestPass@1"),
-        role=UserRole.agent,
-    )
-    db.add(user)
-    await db.flush()
-    return user
+async def agent_user():
+    async with TestSession() as session:
+        user = User(
+            email="test_agent@example.com",
+            full_name="Test Agent",
+            hashed_password=hash_password("TestPass@1"),
+            role=UserRole.agent,
+        )
+        session.add(user)
+        await session.commit()
+        await session.refresh(user)
+        return user
 
 
 @pytest_asyncio.fixture

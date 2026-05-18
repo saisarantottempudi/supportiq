@@ -1,3 +1,4 @@
+import enum
 import json
 from typing import TypedDict
 
@@ -130,7 +131,7 @@ class AIClassifier:
         return draft
 
 
-def _coerce(value: str, enum_cls: type, default: str) -> str:
+def _coerce(value: str, enum_cls: type[enum.Enum], default: str) -> str:
     valid = {e.value for e in enum_cls}
     return value if value in valid else default
 
