@@ -4,7 +4,8 @@ from math import ceil
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, get_current_user
+from app.api.deps import get_current_user
+from app.models.user import User
 from app.core.database import get_db
 from app.models.ticket import TicketCategory, TicketPriority, TicketStatus
 from app.schemas.ticket import (
@@ -42,7 +43,7 @@ async def list_tickets(
     priority: TicketPriority | None = Query(None),
     search: str | None = Query(None),
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     tickets, total = await ticket_service.list(
         db,
@@ -66,7 +67,7 @@ async def list_tickets(
 async def get_ticket(
     ticket_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     ticket = await ticket_service.get(db, ticket_id)
     if not ticket:
@@ -79,7 +80,7 @@ async def update_ticket(
     ticket_id: uuid.UUID,
     data: TicketUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     ticket = await ticket_service.get(db, ticket_id)
     if not ticket:
@@ -92,7 +93,7 @@ async def resolve_ticket(
     ticket_id: uuid.UUID,
     data: TicketResolveRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     ticket = await ticket_service.get(db, ticket_id)
     if not ticket:
@@ -104,7 +105,7 @@ async def resolve_ticket(
 async def reprocess_ticket(
     ticket_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     ticket = await ticket_service.get(db, ticket_id)
     if not ticket:
@@ -120,7 +121,7 @@ async def add_comment(
     ticket_id: uuid.UUID,
     data: CommentCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     ticket = await ticket_service.get(db, ticket_id)
     if not ticket:
